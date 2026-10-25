@@ -46,21 +46,21 @@ public class AdminPortalInteraction extends SimpleBlockInteraction {
 
   // Message IDs
   private static final String MSG_PORTAL_NOT_CONFIGURED =
-      CHAT_MESSAGES + ".Interaction.Portal.NotConfigured";
+    CHAT_MESSAGES + ".Interaction.Portal.NotConfigured";
   private static final String MSG_NO_PERMISSION_VIEW =
-      CHAT_MESSAGES + ".Configuration.Portal.View.NoPermission";
+    CHAT_MESSAGES + ".Configuration.Portal.View.NoPermission";
   private static final String MSG_BLOCK_ENTITY_MISSING =
-      CHAT_MESSAGES + ".Interaction.Portal.BlockEntityMissing";
+    CHAT_MESSAGES + ".Interaction.Portal.BlockEntityMissing";
 
   @Override
   protected void interactWithBlock(
-      @NonNullDecl World world,
-      @NonNullDecl CommandBuffer<EntityStore> commandBuffer,
-      @NonNullDecl InteractionType interactionType,
-      @NonNullDecl InteractionContext interactionContext,
-      @NullableDecl ItemStack itemStack,
-      @NonNullDecl Vector3i pos,
-      @NonNullDecl CooldownHandler cooldownHandler) {
+    @NonNullDecl World world,
+    @NonNullDecl CommandBuffer<EntityStore> commandBuffer,
+    @NonNullDecl InteractionType interactionType,
+    @NonNullDecl InteractionContext interactionContext,
+    @NullableDecl ItemStack itemStack,
+    @NonNullDecl Vector3i pos,
+    @NonNullDecl CooldownHandler cooldownHandler) {
     final var actorRef = interactionContext.getEntity();
     final var playerRef = commandBuffer.getComponent(actorRef, PlayerRef.getComponentType());
     final var isPlayer = playerRef != null;
@@ -70,45 +70,49 @@ public class AdminPortalInteraction extends SimpleBlockInteraction {
     }
 
     final var playerInConfigurationMode =
-        AdminPortalsPlugin.get().getConfigurationModeManager().isInConfigurationMode(playerRef);
-
-    final var hasLoginCooldown = AdminPortalsPlugin.get().getJoinWorldCooldown().hasLoginCooldown(playerRef.getUuid());
-    if(hasLoginCooldown)
-      return;
+      AdminPortalsPlugin.get().getConfigurationModeManager().isInConfigurationMode(playerRef);
 
     // Necessary for now as Use interactions don't apply cooldowns
     if (interactionType == InteractionType.Use
-        && checkHasAndApplyCooldown(interactionContext.getChain(), cooldownHandler)
-        && !playerInConfigurationMode) {
+      && checkHasAndApplyCooldown(interactionContext.getChain(), cooldownHandler)
+      && !playerInConfigurationMode) {
+      return;
+    }
+
+    // Get the chunk section containing this block
+    final var chunkStore = world.getChunkStore().getStore();
+    Ref<ChunkStore> sectionRef =
+      world.getChunkStore().getChunkSectionReferenceAtBlock(pos.x, pos.y, pos.z);
+    if (sectionRef == null || !sectionRef.isValid()) {
       return;
     }
 
     // Get the block entity reference for this specific block
-    Ref<ChunkStore> blockEntityRef = BlockModule.getBlockEntity(world, pos.x, pos.y, pos.z);
+    Ref<ChunkStore> blockEntityRef =
+      BlockModule.getBlockEntity(chunkStore, sectionRef, pos.x, pos.y, pos.z);
     if (blockEntityRef == null) {
       LOGGER.at(Level.WARNING).log(
-          "Block entity missing for portal at position %s - this is a bug, please report it with"
-              + " the server error if it is nearby",
-          pos);
+        "Block entity missing for portal at position %s - this is a bug, please report it with"
+          + " the server error if it is nearby",
+        pos);
       playerRef.sendMessage(
-          Message.translation(MSG_BLOCK_ENTITY_MISSING).param(Params.MOD_PREFIX, PREFIX));
+        Message.translation(MSG_BLOCK_ENTITY_MISSING).param(Params.MOD_PREFIX, PREFIX));
       return;
     }
 
     // Get the config from the block entity (stored in chunk's store)
-    ChunkStore chunkStore = world.getChunkStore();
-    long blockEntityIndex = blockEntityRef.getIndex();
-    final var portalConfig = chunkStore.getChunkComponent(blockEntityIndex, PortalConfigComponent.getComponentType());
+    final var portalConfig =
+      chunkStore.getComponent(blockEntityRef, PortalConfigComponent.getComponentType());
 
     // Open configuration page on interact if the player is in configuration mode
     if (interactionType == InteractionType.Use && playerInConfigurationMode) {
       // Check if player has permission to view the configuration UI
       if (!PermissionsModule.get()
-          .hasPermission(playerRef.getUuid(), Permissions.PORTAL_CONFIG_VIEW)) {
+        .hasPermission(playerRef.getUuid(), Permissions.PORTAL_CONFIG_VIEW)) {
         playerRef.sendMessage(
-            Message.translation(MSG_NO_PERMISSION_VIEW)
-                .param(Params.MOD_PREFIX, PREFIX)
-                .param(Params.PERMISSION, Permissions.PORTAL_CONFIG_VIEW));
+          Message.translation(MSG_NO_PERMISSION_VIEW)
+            .param(Params.MOD_PREFIX, PREFIX)
+            .param(Params.PERMISSION, Permissions.PORTAL_CONFIG_VIEW));
         return;
       }
 
@@ -125,7 +129,7 @@ public class AdminPortalInteraction extends SimpleBlockInteraction {
 
     if (portalConfig == null) {
       playerRef.sendMessage(
-          Message.translation(MSG_PORTAL_NOT_CONFIGURED).param(Params.MOD_PREFIX, PREFIX));
+        Message.translation(MSG_PORTAL_NOT_CONFIGURED).param(Params.MOD_PREFIX, PREFIX));
       return;
     }
 
@@ -141,20 +145,20 @@ public class AdminPortalInteraction extends SimpleBlockInteraction {
     }
 
     LOGGER.at(Level.FINE).log(
-        "Portal config found: type=%s, commands=%s",
-        config.getType(), Arrays.toString(config.getCommands()));
+      "Portal config found: type=%s, commands=%s",
+      config.getType(), Arrays.toString(config.getCommands()));
 
     PlaceholderContext placeholderContext =
-        new PlaceholderContext(
-            world,
-            commandBuffer,
-            interactionType,
-            interactionContext,
-            itemStack,
-            pos,
-            cooldownHandler,
-            playerRef,
-            config);
+      new PlaceholderContext(
+        world,
+        commandBuffer,
+        interactionType,
+        interactionContext,
+        itemStack,
+        pos,
+        cooldownHandler,
+        playerRef,
+        config);
 
     if (config.getType() == PortalConfigComponent.Type.Command) {
       handleCommandAction(config, playerRef, placeholderContext);
@@ -165,7 +169,7 @@ public class AdminPortalInteraction extends SimpleBlockInteraction {
   }
 
   private boolean checkHasAndApplyCooldown(
-      InteractionChain chain, @NonNullDecl CooldownHandler cooldownHandler) {
+    InteractionChain chain, @NonNullDecl CooldownHandler cooldownHandler) {
     if (chain == null) {
       return false;
     }
@@ -178,18 +182,18 @@ public class AdminPortalInteraction extends SimpleBlockInteraction {
 
     if (cooldownConfig != null) {
       String cooldownId =
-          cooldownConfig.cooldownId != null ? cooldownConfig.cooldownId : rootInteraction.getId();
+        cooldownConfig.cooldownId != null ? cooldownConfig.cooldownId : rootInteraction.getId();
       float cooldownTime = cooldownConfig.cooldown;
       float[] chargeTimes =
-          cooldownConfig.chargeTimes != null
-              ? cooldownConfig.chargeTimes
-              : new float[] {cooldownTime};
+        cooldownConfig.chargeTimes != null
+          ? cooldownConfig.chargeTimes
+          : new float[] {cooldownTime};
       boolean interruptRecharge = cooldownConfig.interruptRecharge;
 
       final var forceCooldownCreation = true;
       var cooldown =
-          cooldownHandler.getCooldown(
-              cooldownId, cooldownTime, chargeTimes, forceCooldownCreation, interruptRecharge);
+        cooldownHandler.getCooldown(
+          cooldownId, cooldownTime, chargeTimes, forceCooldownCreation, interruptRecharge);
       // cooldown cannot be null
       return cooldown.hasCooldown(true);
     }
@@ -199,21 +203,21 @@ public class AdminPortalInteraction extends SimpleBlockInteraction {
 
   @Override
   protected void simulateInteractWithBlock(
-      @NonNullDecl InteractionType interactionType,
-      @NonNullDecl InteractionContext interactionContext,
-      @NullableDecl ItemStack itemStack,
-      @NonNullDecl World world,
-      @NonNullDecl Vector3i vector3i) {}
+    @NonNullDecl InteractionType interactionType,
+    @NonNullDecl InteractionContext interactionContext,
+    @NullableDecl ItemStack itemStack,
+    @NonNullDecl World world,
+    @NonNullDecl Vector3i vector3i) {}
 
   private void handleCommandAction(
-      PortalConfigComponent config, PlayerRef playerRef, PlaceholderContext context) {
+    PortalConfigComponent config, PlayerRef playerRef, PlaceholderContext context) {
     for (PortalConfigComponent.CommandEntry entry : config.getCommands()) {
       if (entry.getCommand() == null || entry.getCommand().isBlank()) {
         continue;
       }
 
       String processedCommand =
-          AdminPortalsPlugin.get().getPlaceholderManager().process(entry.getCommand(), context);
+        AdminPortalsPlugin.get().getPlaceholderManager().process(entry.getCommand(), context);
 
       switch (entry.getCommandSender()) {
         case Server -> CommandManager.get().handleCommand(ConsoleSender.INSTANCE, processedCommand);
@@ -223,22 +227,22 @@ public class AdminPortalInteraction extends SimpleBlockInteraction {
   }
 
   private void playTeleportSound(
-      Ref<EntityStore> actorRef,
-      CommandBuffer<EntityStore> commandBuffer,
-      String interactionSoundEffectId) {
+    Ref<EntityStore> actorRef,
+    CommandBuffer<EntityStore> commandBuffer,
+    String interactionSoundEffectId) {
     int soundEventIndex = SoundEvent.getAssetMap().getIndex(interactionSoundEffectId);
     if (soundEventIndex >= 0) {
       SoundUtil.playSoundEvent2d(
-          actorRef, soundEventIndex, SoundCategory.SFX, commandBuffer.getStore());
+        actorRef, soundEventIndex, SoundCategory.SFX, commandBuffer.getStore());
     }
   }
 
   static {
     CODEC =
-        BuilderCodec.builder(
-                AdminPortalInteraction.class,
-                AdminPortalInteraction::new,
-                SimpleBlockInteraction.CODEC)
-            .build();
+      BuilderCodec.builder(
+          AdminPortalInteraction.class,
+          AdminPortalInteraction::new,
+          SimpleBlockInteraction.CODEC)
+        .build();
   }
 }
