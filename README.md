@@ -1,4 +1,4 @@
-# HiWire - AdminPortals v0.8.1
+# HiWire - AdminPortals v0.10.0
 
 A custom portal management mod for Hytale single- and multiplayer by HiWire Studio
 
