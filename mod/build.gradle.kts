@@ -6,7 +6,7 @@ extra["hytaleLoadUserMods"] = (project.findProperty("mod.hytaleLoadUserMods") as
 project.findProperty("mod.hytaleHome")?.let { extra["hytaleHome"] = it }
 
 val hytaleVersion: String =
-  project.findProperty("hytaleVersion") as String? ?: "0.7.2"
+  project.findProperty("hytaleVersion") as String? ?: "0.8.2"
 
 val includesAssetPack =
   (project.findProperty("mod.hytaleIncludesAssetPack") as String?)
